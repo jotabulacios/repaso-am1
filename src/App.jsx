@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import Tex from './components/Tex.jsx'
 import Grafico from './components/Grafico.jsx'
-import { examenes, examenPorId, itemsDe, temasDe } from './content/index.js'
+import { examenes, examenPorId, itemsDe, temasDe, INSTANCIAS } from './content/index.js'
 import { teoria, teoriaPorId } from './content/teoria.js'
 
 /* ---------- progreso (se guarda solo en este navegador) ---------- */
@@ -28,13 +28,16 @@ function useProgreso() {
       return n
     })
   }, [])
-  const reiniciar = useCallback(() => {
-    setProg({})
-    try {
-      localStorage.removeItem(STORE_KEY)
-    } catch {
-      /* nada */
-    }
+  const reiniciar = useCallback((ids) => {
+    setProg((p) => {
+      const n = Object.fromEntries(Object.entries(p).filter(([k]) => !ids.includes(k.split(':')[0])))
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(n))
+      } catch {
+        /* nada */
+      }
+      return n
+    })
   }, [])
   return { prog, marcar, reiniciar }
 }
@@ -79,10 +82,27 @@ function Barra({ c }) {
 }
 
 /* ---------- Inicio ---------- */
-function Inicio({ prog, reiniciar }) {
-  const profe = examenes.filter((e) => e.origen === 'profe')
-  const practica = examenes.filter((e) => e.origen === 'practica')
-  const total = examenes.reduce(
+const TEXTOS = {
+  parcial: {
+    eyebrow: 'Análisis Matemático I · 2° parcial',
+    profe: ['Modelos del profesor', 'Los dos temas que dio el profesor Cavadas.'],
+    practica: ['Modelos para practicar', 'Misma estructura y dificultad, con otros números y casos.'],
+    otro: { href: '#final', eyebrow: 'Final', titulo: 'Repaso del final', texto: 'Análisis de funciones, derivadas, teoría, áreas y ecuaciones diferenciales no homogéneas.' },
+  },
+  final: {
+    eyebrow: 'Análisis Matemático I · final',
+    profe: ['Final del profesor', 'El modelo de final que dio el profesor Cavadas.'],
+    practica: ['Finales para practicar', 'Mismos cinco ejercicios: análisis de función, derivadas, teoría, área y ED no homogénea.'],
+    otro: { href: '#', eyebrow: '2° parcial', titulo: 'Repaso del 2° parcial', texto: 'Integrales, áreas, impropias y ecuaciones diferenciales.' },
+  },
+}
+
+function Inicio({ prog, reiniciar, instancia }) {
+  const T = TEXTOS[instancia]
+  const propios = examenes.filter((e) => e.instancia === instancia)
+  const profe = propios.filter((e) => e.origen === 'profe')
+  const practica = propios.filter((e) => e.origen === 'practica')
+  const total = propios.reduce(
     (acc, e) => {
       const c = resumen(e, prog)
       acc.ok += c.ok
@@ -98,8 +118,8 @@ function Inicio({ prog, reiniciar }) {
   return (
     <main className="wrap">
       <section className="hero">
-        <p className="eyebrow">Análisis Matemático I · 2° parcial</p>
-        <h1>Repaso con pistas</h1>
+        <p className="eyebrow">{T.eyebrow}</p>
+        <h1>{INSTANCIAS[instancia].titulo}</h1>
         <p className="lead">
           Elegí un examen y resolvé cada ejercicio en papel. Si te trabás, abrí una pista; si no sale, mirá la resolución paso a
           paso. Al final marcá cómo te fue para llevar la cuenta.
@@ -118,8 +138,8 @@ function Inicio({ prog, reiniciar }) {
           {total.ok + total.costo + total.no > 0 &&
             (confirmar ? (
               <div className="confirmar">
-                <span>¿Borrar todo el progreso?</span>
-                <button className="btn sm danger" onClick={() => { reiniciar(); setConfirmar(false) }}>Sí, borrar</button>
+                <span>¿Borrar el progreso de esta sección?</span>
+                <button className="btn sm danger" onClick={() => { reiniciar(propios.map((e) => e.id)); setConfirmar(false) }}>Sí, borrar</button>
                 <button className="btn sm ghost" onClick={() => setConfirmar(false)}>Cancelar</button>
               </div>
             ) : (
@@ -128,17 +148,27 @@ function Inicio({ prog, reiniciar }) {
         </div>
       </section>
 
-      <GrupoExamenes titulo="Modelos del profesor" nota="Los dos temas que dio el profesor Cavadas." lista={profe} prog={prog} />
-      <GrupoExamenes titulo="Modelos para practicar" nota="Misma estructura y dificultad, con otros números y casos." lista={practica} prog={prog} />
+      <GrupoExamenes titulo={T.profe[0]} nota={T.profe[1]} lista={profe} prog={prog} />
+      <GrupoExamenes titulo={T.practica[0]} nota={T.practica[1]} lista={practica} prog={prog} />
 
-      <a className="banner-teoria" href="#teoria">
-        <div>
-          <p className="eyebrow">Teoría</p>
-          <h3>Las 10 fichas de métodos</h3>
-          <p>Por partes, sustitución, Ruffini, fracciones simples, área, impropias, exactas, separables, lineal y segundo orden.</p>
-        </div>
-        <span className="arrow" aria-hidden="true">→</span>
-      </a>
+      <div className="banners">
+        <a className="banner-teoria" href="#teoria">
+          <div>
+            <p className="eyebrow">Teoría</p>
+            <h3>Las {teoria.length} fichas de métodos</h3>
+            <p>Cada ejercicio enlaza la suya en el panel Concepto; acá están todas juntas.</p>
+          </div>
+          <span className="arrow" aria-hidden="true">→</span>
+        </a>
+        <a className="banner-teoria alt" href={T.otro.href}>
+          <div>
+            <p className="eyebrow">{T.otro.eyebrow}</p>
+            <h3>{T.otro.titulo}</h3>
+            <p>{T.otro.texto}</p>
+          </div>
+          <span className="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
     </main>
   )
 }
@@ -175,16 +205,18 @@ function GrupoExamenes({ titulo, nota, lista, prog }) {
 
 /* ---------- Examen ---------- */
 function Examen({ examen, prog, marcar }) {
-  const idx = examenes.findIndex((e) => e.id === examen.id)
-  const prev = examenes[idx - 1]
-  const next = examenes[idx + 1]
+  const hermanos = examenes.filter((e) => e.instancia === examen.instancia)
+  const idx = hermanos.findIndex((e) => e.id === examen.id)
+  const prev = hermanos[idx - 1]
+  const next = hermanos[idx + 1]
+  const volver = examen.instancia === 'final' ? '#final' : '#'
   const c = resumen(examen, prog)
   return (
     <main className="wrap">
-      <a className="volver" href="#">← Todos los exámenes</a>
+      <a className="volver" href={volver}>← {INSTANCIAS[examen.instancia].titulo}</a>
       <header className="ex-head">
         <div>
-          <p className="eyebrow">{examen.origen === 'profe' ? 'Modelo del profesor' : 'Modelo de práctica'} · 2 horas · se aprueba con 60%</p>
+          <p className="eyebrow">{examen.origen === 'profe' ? 'Modelo del profesor' : 'Modelo de práctica'} · {examen.duracion} · se aprueba con 60%</p>
           <h1>{examen.nombre}</h1>
         </div>
         <div className="ex-prog">
@@ -342,11 +374,11 @@ function Teoria() {
   const grupos = useMemo(() => {
     const g = {}
     teoria.forEach((t) => (g[t.grupo] ||= []).push(t))
-    return Object.entries(g)
+    const orden = ['Funciones y derivadas', 'Integrales', 'Aplicaciones', 'Ecuaciones diferenciales']
+    return Object.entries(g).sort((x, y) => orden.indexOf(x[0]) - orden.indexOf(y[0]))
   }, [])
   return (
     <main className="wrap">
-      <a className="volver" href="#">← Todos los exámenes</a>
       <header className="ex-head">
         <div>
           <p className="eyebrow">Teoría</p>
@@ -391,7 +423,8 @@ export default function App() {
             <span>Repaso AM I</span>
           </a>
           <nav className="topnav">
-            <a href="#" className={!examen && ruta !== 'teoria' ? 'on' : ''}>Exámenes</a>
+            <a href="#" className={(examen ? examen.instancia === 'parcial' : ruta === '') ? 'on' : ''}>Parcial</a>
+            <a href="#final" className={(examen ? examen.instancia === 'final' : ruta === 'final') ? 'on' : ''}>Final</a>
             <a href="#teoria" className={ruta === 'teoria' ? 'on' : ''}>Teoría</a>
           </nav>
         </div>
@@ -401,10 +434,10 @@ export default function App() {
       ) : examen ? (
         <Examen key={examen.id} examen={examen} prog={prog} marcar={marcar} />
       ) : (
-        <Inicio prog={prog} reiniciar={reiniciar} />
+        <Inicio key={ruta === 'final' ? 'final' : 'parcial'} prog={prog} reiniciar={reiniciar} instancia={ruta === 'final' ? 'final' : 'parcial'} />
       )}
       <footer className="pie">
-        <div className="wrap">Análisis Matemático I · material de práctica para el 2° parcial · el progreso se guarda solo en este navegador</div>
+        <div className="wrap">Análisis Matemático I · material de práctica para el 2° parcial y el final · el progreso se guarda solo en este navegador</div>
       </footer>
     </>
   )

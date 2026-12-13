@@ -1,6 +1,6 @@
 # Repaso AM I — 2° parcial
 
-Página de práctica para Análisis Matemático I: modelos de examen con conceptos, pistas graduales,
+Página de práctica para Análisis Matemático I (2° parcial y final): modelos de examen con conceptos, pistas graduales,
 resolución paso a paso y seguimiento del progreso (guardado en el navegador).
 
 ## Correr en tu compu
@@ -19,7 +19,8 @@ Alternativa sin GitHub: `npm i -g vercel` y después `vercel` dentro de la carpe
 ## Agregar o editar ejercicios
 Todo el contenido está en `src/content/`:
 - `teoria.js`: las fichas de métodos.
-- `profe.js`, `modelos-ab.js`, `modelos-cd.js`, `modelos-ef.js`: los exámenes.
+- `profe.js`, `modelos-ab.js`, `modelos-cd.js`, `modelos-ef.js`: exámenes del 2° parcial.
+- `final-profe.js`, `final-modelos.js`: exámenes del final (`instancia: 'final'`).
 - `index.js`: la lista de exámenes que se muestran (para sumar uno nuevo, importarlo y agregarlo ahí).
 
 Las fórmulas se escriben en LaTeX entre `$...$` (en línea) o `$$...$$` (centradas), y `**texto**` va en negrita.

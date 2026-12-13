@@ -85,7 +85,7 @@ button { font: inherit; color: inherit; }
   background: var(--accent); color: var(--paper); font: 400 22px/1 'Times New Roman', serif; font-style: italic;
 }
 .topnav { display: flex; gap: 4px; }
-.topnav a { text-decoration: none; color: var(--muted); padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 15px; }
+.topnav a { text-decoration: none; color: var(--muted); padding: 6px 10px; border-radius: 999px; font-weight: 600; font-size: 15px; }
 .topnav a.on { color: var(--accent); background: var(--accent-soft); }
 
 /* ---------- tipografía ---------- */
@@ -130,8 +130,10 @@ h3 { font-size: 19px; }
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .chips li { font-size: 13px; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
+.banners { margin-top: 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.banner-teoria.alt { background: var(--accent-soft); border-color: var(--accent); }
 .banner-teoria {
-  margin-top: 36px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
   text-decoration: none; color: var(--fg); padding: 20px; border-radius: 14px;
   background: var(--highlight-soft); border: 1px solid var(--highlight);
 }
